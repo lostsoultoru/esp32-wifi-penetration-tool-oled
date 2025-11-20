@@ -1,5 +1,5 @@
 // display_ui.c
-// Рабочая версия UI + SSD1306 basic text rendering (5x7 font) over I2C for ESP32.
+// Рабочая версия UI + SSD1306 basic text rendering (5x7 font) over I2C for ESP32-S3.
 
 #include "display_ui.h"
 #include <stdio.h>
@@ -16,18 +16,32 @@
 
 static const char *TAG = "display_ui";
 
-#define I2C_MASTER_SCL_IO 33
-#define I2C_MASTER_SDA_IO 32
+/*
+ * ===== Pin map =====
+ * Ported to ESP32-S3 (ESP32-S3-DevKitC-1 / WROOM-1 safe pins).
+ *
+ * Why the pins changed from the original ESP32 build:
+ *   - GPIO19/20 on the S3 are the native USB-Serial-JTAG lines (D-/D+).
+ *   - GPIO26-32 drive the SPI flash and GPIO33-37 the octal PSRAM on R8 modules.
+ *   - GPIO0/3/45/46 are strapping pins.
+ * GPIO8-14 are free, non-strapping I/O pins that all support internal pulls,
+ * so the whole UI lives there. Change the numbers below to match your wiring.
+ *
+ * Original ESP32 values (for reference):
+ *   SCL=33 SDA=32  BTN up=21 mid=19 down=18  LED green=17 red=5
+ */
+#define I2C_MASTER_SCL_IO 9
+#define I2C_MASTER_SDA_IO 8
 #define I2C_MASTER_NUM I2C_NUM_0
 #define I2C_MASTER_FREQ_HZ 400000
 #define SSD1306_ADDR 0x3C
 
-#define BUTTON_UP_GPIO 21
-#define BUTTON_MIDDLE_GPIO 19
-#define BUTTON_DOWN_GPIO 18
+#define BUTTON_UP_GPIO 10
+#define BUTTON_MIDDLE_GPIO 11
+#define BUTTON_DOWN_GPIO 12
 
-#define DEBUG_GREEN_GPIO 17
-#define DEBUG_RED_GPIO 5
+#define DEBUG_GREEN_GPIO 13
+#define DEBUG_RED_GPIO 14
 
 #define DISPLAY_WIDTH 128
 #define DISPLAY_HEIGHT 64

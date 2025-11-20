@@ -1,1 +1,14 @@
-CONFIG_ESP32_WIFI_NVS_ENABLED=n
+# ===== Target: ESP32-S3 =====
+# Pinned so `idf.py build` targets the S3 without a separate set-target step.
+# (You still MUST delete any old sdkconfig / build/ from an esp32 build first.)
+CONFIG_IDF_TARGET="esp32s3"
+
+# ===== Wi-Fi =====
+# Disable Wi-Fi NVS (upstream behaviour). The old symbol was
+# CONFIG_ESP32_WIFI_NVS_ENABLED; in IDF 5.x it is the chip-agnostic name below.
+CONFIG_ESP_WIFI_NVS_ENABLED=n
+
+# ===== Flash =====
+# WROOM-1 / DevKitC-1 modules are typically 8MB or 16MB. 4MB is a safe floor;
+# bump in `idf.py menuconfig` (Serial flasher config) if your module is larger.
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
