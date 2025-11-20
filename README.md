@@ -75,6 +75,12 @@ The target is already pinned to `esp32s3` in
 [`sdkconfig.defaults`](sdkconfig.defaults); if you previously built for another chip,
 delete `sdkconfig` and `build/` first.
 
+### Prebuilt binaries
+
+Don't want to install the toolchain? Prebuilt ESP32-S3 images (ESP-IDF v5.4) are in
+[`firmware/`](firmware/) and can be flashed with `esptool` — see
+[`firmware/README.md`](firmware/README.md).
+
 ## Usage
 
 1. Power the board. It starts the `ManagementAP` access point and the OLED menu.
