@@ -99,7 +99,7 @@ hccapx_t *hccapx_serializer_get(){
  */
 static unsigned save_eapol(eapol_packet_t *eapol_packet, eapol_key_packet_t *eapol_key_packet){
     unsigned eapol_len = 0;
-    eapol_len = sizeof(eapol_packet_header_t) + ntohs(eapol_packet->header.packet_body_length);
+    eapol_len = sizeof(eapol_packet_header_t) + __builtin_bswap16(eapol_packet->header.packet_body_length);
     if(eapol_len > HCCAPX_MAX_EAPOL_SIZE){
         ESP_LOGW(TAG, "EAPoL is too long (%u/%u)", eapol_len, HCCAPX_MAX_EAPOL_SIZE);
         return 1;

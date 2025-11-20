@@ -8,7 +8,7 @@
 #include "freertos/task.h"
 #include "esp_log.h"
 #include "esp_err.h"
-#include "driver/i2c.h"
+#include "driver/i2c_master.h"
 #include "driver/gpio.h"
 #include "webserver.h"
 #include "attack.h"
@@ -63,27 +63,39 @@ static inline void debug_red(bool on){
     gpio_set_level(DEBUG_RED_GPIO, on ? 1 : 0);
 }
 
+static i2c_master_bus_handle_t s_i2c_bus = NULL;
+static i2c_master_dev_handle_t s_oled_dev = NULL;
+
 static esp_err_t i2c_master_init(void){
-    i2c_config_t conf = {
-        .mode = I2C_MODE_MASTER,
-        .sda_io_num = I2C_MASTER_SDA_IO,
-        .sda_pullup_en = GPIO_PULLUP_ENABLE,
+    i2c_master_bus_config_t bus_cfg = {
+        .clk_source = I2C_CLK_SRC_DEFAULT,
+        .i2c_port = I2C_MASTER_NUM,
         .scl_io_num = I2C_MASTER_SCL_IO,
-        .scl_pullup_en = GPIO_PULLUP_ENABLE,
-        .master = {
-            .clk_speed = I2C_MASTER_FREQ_HZ
-        }
+        .sda_io_num = I2C_MASTER_SDA_IO,
+        .glitch_ignore_cnt = 7,
+        .flags.enable_internal_pullup = true,
     };
-    esp_err_t ret = i2c_param_config(I2C_MASTER_NUM, &conf);
+    esp_err_t ret = i2c_new_master_bus(&bus_cfg, &s_i2c_bus);
     if(ret != ESP_OK){
-        ESP_LOGE(TAG,"i2c_param_config failed: %d", ret);
+        ESP_LOGE(TAG,"i2c_new_master_bus failed: %d", ret);
         return ret;
     }
-    ret = i2c_driver_install(I2C_MASTER_NUM, I2C_MODE_MASTER, 0, 0, 0);
+    i2c_device_config_t dev_cfg = {
+        .dev_addr_length = I2C_ADDR_BIT_LEN_7,
+        .device_address = SSD1306_ADDR,
+        .scl_speed_hz = I2C_MASTER_FREQ_HZ,
+    };
+    ret = i2c_master_bus_add_device(s_i2c_bus, &dev_cfg, &s_oled_dev);
     if(ret != ESP_OK){
-        ESP_LOGE(TAG,"i2c_driver_install failed: %d", ret);
+        ESP_LOGE(TAG,"i2c_master_bus_add_device failed: %d", ret);
     }
     return ret;
+}
+
+// Send one command byte to the SSD1306 (control byte 0x00 = command stream).
+static void ssd1306_cmd(uint8_t c){
+    uint8_t buf[2] = {0x00, c};
+    i2c_master_transmit(s_oled_dev, buf, sizeof(buf), 20);
 }
 
 
@@ -95,15 +107,7 @@ static void display_init(void) {
     };
 
     for (size_t i = 0; i < sizeof(init_sequence); i++) {
-        uint8_t cmd = init_sequence[i];
-        i2c_cmd_handle_t cmd_handle = i2c_cmd_link_create();
-        i2c_master_start(cmd_handle);
-        i2c_master_write_byte(cmd_handle, (SSD1306_ADDR << 1) | I2C_MASTER_WRITE, true);
-        i2c_master_write_byte(cmd_handle, 0x00, true);  // command
-        i2c_master_write_byte(cmd_handle, cmd, true);
-        i2c_master_stop(cmd_handle);
-        i2c_master_cmd_begin(I2C_MASTER_NUM, cmd_handle, pdMS_TO_TICKS(10));
-        i2c_cmd_link_delete(cmd_handle);
+        ssd1306_cmd(init_sequence[i]);
     }
 }
 
@@ -115,25 +119,15 @@ static void display_clear(void) {
 
 static void display_update(void) {
     for (uint8_t page = 0; page < DISPLAY_PAGES; page++) {
-        i2c_cmd_handle_t cmd = i2c_cmd_link_create();
-        i2c_master_start(cmd);
-        i2c_master_write_byte(cmd, (SSD1306_ADDR << 1) | I2C_MASTER_WRITE, true);
-        i2c_master_write_byte(cmd, 0x00, true);
-        i2c_master_write_byte(cmd, 0xB0 | page, true);
-        i2c_master_write_byte(cmd, 0x00, true);
-        i2c_master_write_byte(cmd, 0x10, true); 
-        i2c_master_stop(cmd);
-        i2c_master_cmd_begin(I2C_MASTER_NUM, cmd, pdMS_TO_TICKS(10));
-        i2c_cmd_link_delete(cmd);
+        // set page + column start address (control byte 0x00 = command stream)
+        uint8_t addr[] = { 0x00, (uint8_t)(0xB0 | page), 0x00, 0x10 };
+        i2c_master_transmit(s_oled_dev, addr, sizeof(addr), 20);
 
-        cmd = i2c_cmd_link_create();
-        i2c_master_start(cmd);
-        i2c_master_write_byte(cmd, (SSD1306_ADDR << 1) | I2C_MASTER_WRITE, true);
-        i2c_master_write_byte(cmd, 0x40, true); 
-        i2c_master_write(cmd, &display_buffer[page * DISPLAY_WIDTH], DISPLAY_WIDTH, true);
-        i2c_master_stop(cmd);
-        i2c_master_cmd_begin(I2C_MASTER_NUM, cmd, pdMS_TO_TICKS(20));
-        i2c_cmd_link_delete(cmd);
+        // write one page of pixel data (control byte 0x40 = data stream)
+        uint8_t line[1 + DISPLAY_WIDTH];
+        line[0] = 0x40;
+        memcpy(&line[1], &display_buffer[page * DISPLAY_WIDTH], DISPLAY_WIDTH);
+        i2c_master_transmit(s_oled_dev, line, sizeof(line), 20);
     }
 }
 

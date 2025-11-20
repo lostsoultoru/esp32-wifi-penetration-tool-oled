@@ -69,7 +69,7 @@ eapol_packet_t *parse_eapol_packet(data_frame_t *frame) {
     frame_buffer += sizeof(llc_snap_header_t);
 
     // Check if frame is type of EAPoL
-    if(ntohs(*(uint16_t *) frame_buffer) == ETHER_TYPE_EAPOL) {
+    if(__builtin_bswap16(*(uint16_t *) frame_buffer) == ETHER_TYPE_EAPOL) {
         ESP_LOGD(TAG, "EAPOL packet");
         frame_buffer += 2;
         return (eapol_packet_t *) frame_buffer; 
@@ -114,7 +114,7 @@ static pmkid_item_t *parse_pmkid_from_key_data(uint8_t *key_data, const uint16_t
             continue;
         }
 
-        if(ntohl(key_data_field->oui) != KEY_DATA_OUI_IEEE80211){
+        if(__builtin_bswap32(key_data_field->oui) != KEY_DATA_OUI_IEEE80211){
             ESP_LOGD(TAG, "Wrong OUI %x (expected %x)", key_data_field->oui, KEY_DATA_OUI_IEEE80211);
             continue;
         }
@@ -150,5 +150,5 @@ pmkid_item_t *parse_pmkid(eapol_key_packet_t *eapol_key){
         return NULL;
     }
 
-    return parse_pmkid_from_key_data(eapol_key->key_data, ntohs(eapol_key->key_data_length));
+    return parse_pmkid_from_key_data(eapol_key->key_data, __builtin_bswap16(eapol_key->key_data_length));
 }
