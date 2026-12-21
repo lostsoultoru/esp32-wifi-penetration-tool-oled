@@ -1,7 +1,7 @@
-# ===== Target: ESP32-S3 =====
-# Pinned so `idf.py build` targets the S3 without a separate set-target step.
-# (You still MUST delete any old sdkconfig / build/ from an esp32 build first.)
-CONFIG_IDF_TARGET="esp32s3"
+# ===== Target: ESP32 (classic) =====
+# This branch targets the classic ESP32. For ESP32-S3, use the `esp32s3` branch.
+# If you switch targets, delete any old sdkconfig / build/ first.
+CONFIG_IDF_TARGET="esp32"
 
 # ===== Wi-Fi =====
 # Disable Wi-Fi NVS (upstream behaviour). The old symbol was
