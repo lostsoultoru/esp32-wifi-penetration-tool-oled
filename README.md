@@ -4,6 +4,9 @@ A standalone 2.4 GHz Wi-Fi auditing tool for the **ESP32-S3**. It runs entirely 
 the chip — no PC required — and is driven either from a small **OLED + buttons**
 interface or from a built-in **web UI** served by the board itself.
 
+> **Chip:** this branch (`esp32s3`) targets the **ESP32-S3**. For the classic
+> **ESP32** (different pins and target), use the [`main`](../../tree/main) branch.
+
 > **For authorized testing and education only.** Use it only on networks you own or
 > have explicit written permission to test. Deauthentication and handshake capture
 > are disruptive and may be illegal without consent. You are responsible for how you
