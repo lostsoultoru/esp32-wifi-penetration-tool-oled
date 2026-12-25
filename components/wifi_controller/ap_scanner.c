@@ -35,6 +35,13 @@ void wifictl_scan_nearby_aps(){
     ESP_ERROR_CHECK(esp_wifi_scan_start(&scan_config, true));
     ESP_ERROR_CHECK(esp_wifi_scan_get_ap_records(&ap_records.count, ap_records.records));
     ESP_LOGI(TAG, "Found %u APs.", ap_records.count);
+
+    // An active scan sweeps every channel and leaves the radio on the last one
+    // (often 12/13). In APSTA mode the management AP follows that channel, and
+    // clients in US/EU regions do not display channels 12-13 - so the AP looks
+    // "gone" after a scan. Pin the radio back to the AP's home channel (1, see
+    // wifictl_mgmt_ap_start) so the beacon stays visible to phones/laptops.
+    esp_wifi_set_channel(1, WIFI_SECOND_CHAN_NONE);
     ESP_LOGD(TAG, "Scan done.");
 }
 
