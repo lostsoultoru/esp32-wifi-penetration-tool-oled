@@ -45,6 +45,13 @@ static void wifi_init_apsta(){
     ESP_ERROR_CHECK(esp_wifi_get_mac(WIFI_IF_AP, original_mac_ap));
 
     ESP_ERROR_CHECK(esp_wifi_start());
+
+    // Keep the radio awake. Default power save is WIFI_PS_MIN_MODEM; in APSTA
+    // with the STA not associated, modem-sleep parks the shared radio most of
+    // the time, so the softAP cannot send its beacons and ManagementAP never
+    // shows up for clients (scanning still works because it wakes the radio).
+    esp_wifi_set_ps(WIFI_PS_NONE);
+
     wifi_init = true;
 }
 
